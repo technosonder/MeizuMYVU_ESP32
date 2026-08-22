@@ -149,18 +149,19 @@ bool MeizuMYVU::do_connect(const char* mac) {
     if (!ble_initialized) {
         BLEDevice::init(_config.device_name);
         ble_initialized = true;
+        delay(2000);  // Wait for NimBLE host task to start
     }
 
     Serial.printf("[conn] MAC: %s\n", mac);
 
+    // Stop any active scan
     BLEScan* scan = BLEDevice::getScan();
-    if (scan && scan->isScanning()) {
-        scan->stop();
+    if (scan) {
+        if (scan->isScanning()) {
+            scan->stop();
+        }
         delay(500);
     }
-
-    // Wait for NimBLE stack to initialize
-    delay(1000);
 
     _ble_client = BLEDevice::createClient();
     _ble_client->setClientCallbacks(this);
@@ -171,10 +172,25 @@ bool MeizuMYVU::do_connect(const char* mac) {
     bool connected = _ble_client->connect(addr, 0);
 
     if (!connected) {
+        Serial.println("[conn] Retrying with different address type...");
         delete _ble_client;
         _ble_client = BLEDevice::createClient();
         _ble_client->setClientCallbacks(this);
         connected = _ble_client->connect(addr, 1);
+    }
+
+    if (!connected) {
+        Serial.println("[conn] Connection failed, retrying BLE init...");
+        // Reinitialize BLE and try again
+        BLEDevice::deinit(true);
+        delay(1000);
+        BLEDevice::init(_config.device_name);
+        delay(2000);
+
+        delete _ble_client;
+        _ble_client = BLEDevice::createClient();
+        _ble_client->setClientCallbacks(this);
+        connected = _ble_client->connect(addr, 0);
     }
 
     if (!connected) {
