@@ -149,38 +149,55 @@ bool MeizuMYVU::do_connect(const char* mac) {
     if (!ble_initialized) {
         BLEDevice::init(_config.device_name);
         ble_initialized = true;
-        delay(2000);  // Wait for NimBLE host task to start
     }
 
     Serial.printf("[conn] MAC: %s\n", mac);
 
-    // Stop any active scan
+    // Verify NimBLE host is ready by running a short scan
     BLEScan* scan = BLEDevice::getScan();
     if (scan) {
-        if (scan->isScanning()) {
-            scan->stop();
+        scan->setActiveScan(false);
+        scan->setInterval(100);
+        scan->setWindow(99);
+        Serial.println("[conn] Verifying BLE stack ready...");
+        BLEScanResults* results = scan->start(3, false);
+        if (results) {
+            Serial.printf("[conn] BLE ready (%d devices found)\n", results->getCount());
+            scan->clearResults();
+        } else {
+            Serial.println("[conn] BLE scan failed, waiting...");
+            delay(5000);
         }
-        delay(500);
     }
 
-    _ble_client = BLEDevice::createClient();
-    _ble_client->setClientCallbacks(this);
+    // Retry connection with increasing delays
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) {
+            Serial.printf("[conn] Retry attempt %d...\n", attempt + 1);
+            delay(3000 * attempt);
+        } else {
+            delay(500);
+        }
 
-    BLEAddress addr(mac);
-    Serial.printf("[conn] Connecting to %s...\n", addr.toString().c_str());
-
-    bool connected = _ble_client->connect(addr, 0);
-
-    if (!connected) {
-        Serial.println("[conn] Retrying with different address type...");
-        delete _ble_client;
         _ble_client = BLEDevice::createClient();
         _ble_client->setClientCallbacks(this);
-        connected = _ble_client->connect(addr, 1);
+
+        BLEAddress addr(mac);
+        Serial.printf("[conn] Connecting to %s (attempt %d)...\n", addr.toString().c_str(), attempt + 1);
+
+        bool connected = _ble_client->connect(addr, 0);
+        if (!connected) {
+            connected = _ble_client->connect(addr, 1);
+        }
+
+        if (connected) break;
+
+        delete _ble_client;
+        _ble_client = nullptr;
     }
 
-    if (!connected) {
-        Serial.println("[conn] Connection failed");
+    if (!_ble_client) {
+        Serial.println("[conn] Connection failed after 3 attempts");
         return false;
     }
 

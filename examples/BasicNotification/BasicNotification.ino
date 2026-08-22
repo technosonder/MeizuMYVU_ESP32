@@ -21,9 +21,6 @@ void setup() {
 
     Serial.println("MeizuMYVU_ESP32 - Basic Notification Example");
 
-    // Optional: set the app name shown on the glasses
-    // glasses.setDeviceName("My ESP32");
-
     // Enable auto-reconnect (reconnects on power cycle and BLE drops)
     // The glasses MAC is cached in NVS after first successful connection
     glasses.setAutoReconnect(true);
