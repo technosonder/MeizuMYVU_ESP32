@@ -180,20 +180,6 @@ bool MeizuMYVU::do_connect(const char* mac) {
     }
 
     if (!connected) {
-        Serial.println("[conn] Connection failed, retrying BLE init...");
-        // Reinitialize BLE and try again
-        BLEDevice::deinit(true);
-        delay(1000);
-        BLEDevice::init(_config.device_name);
-        delay(2000);
-
-        delete _ble_client;
-        _ble_client = BLEDevice::createClient();
-        _ble_client->setClientCallbacks(this);
-        connected = _ble_client->connect(addr, 0);
-    }
-
-    if (!connected) {
         Serial.println("[conn] Connection failed");
         return false;
     }
