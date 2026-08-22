@@ -144,6 +144,13 @@ bool MeizuMYVU::do_connect(const char* mac) {
         _ble_client = nullptr;
     }
 
+    // Ensure BLE stack is initialized
+    static bool ble_initialized = false;
+    if (!ble_initialized) {
+        BLEDevice::init(_config.device_name);
+        ble_initialized = true;
+    }
+
     Serial.printf("[conn] MAC: %s\n", mac);
 
     BLEScan* scan = BLEDevice::getScan();
