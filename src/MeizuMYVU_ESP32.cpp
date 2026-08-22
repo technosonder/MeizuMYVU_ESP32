@@ -152,27 +152,8 @@ bool MeizuMYVU::do_connect(const char* mac) {
         delay(500);
     }
 
-    uint32_t t0 = millis();
-    while (!BLEDevice::getSynced() && (millis() - t0) < 10000) {
-        delay(10);
-    }
-
-    if (!BLEDevice::getSynced()) {
-        BLEDevice::deinit(true);
-        delay(500);
-        BLEDevice::init("MYVU Client");
-        delay(2000);
-
-        t0 = millis();
-        while (!BLEDevice::getSynced() && (millis() - t0) < 10000) {
-            delay(10);
-        }
-    }
-
-    if (!BLEDevice::getSynced()) {
-        Serial.println("[conn] FATAL: NimBLE host not synced");
-        return false;
-    }
+    // Wait for NimBLE stack to initialize
+    delay(1000);
 
     _ble_client = BLEDevice::createClient();
     _ble_client->setClientCallbacks(this);
